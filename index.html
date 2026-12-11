@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TailWatch Agent — Solana Long-Tail Intelligence</title>
+<meta name="description" content="An on-device AI agent that monitors Solana long-tail tokens with CoinGecko market data and Solana RPC wallet analysis.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%2314f195'/%3E%3Ccircle cx='50' cy='50' r='18' fill='%230b0f1a'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span></span></div>
+    <div>
+      <h1>TailWatch <em>Agent</em></h1>
+      <p>Solana long-tail intelligence · CoinGecko × Solana RPC</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="dataBadge" class="badge badge-warn">Connecting…</span>
+    <button id="refreshBtn" class="btn btn-primary" type="button">↻ Refresh market</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">ON-DEVICE AGENT · NO KEYS LEAVE YOUR BROWSER</p>
+      <h2>The long tail moves first.<br>Your agent watches it for you.</h2>
+      <p class="lede">TailWatch continuously scores Solana-ecosystem tokens from CoinGecko market data — momentum, liquidity depth and volatility — then cross-checks any Solana wallet over public RPC to produce a plain-English risk &amp; opportunity brief.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" data-ask="Give me today's brief" type="button">▶ Run agent brief</button>
+        <a class="btn btn-ghost" href="#wallet">Analyze a wallet</a>
+      </div>
+    </div>
+    <div class="stat-grid" id="statGrid" aria-live="polite">
+      <div class="stat"><span>Tokens tracked</span><strong id="statCount">—</strong></div>
+      <div class="stat"><span>Combined market cap</span><strong id="statMcap">—</strong></div>
+      <div class="stat"><span>24h volume</span><strong id="statVol">—</strong></div>
+      <div class="stat"><span>Median 24h move</span><strong id="statMedian">—</strong></div>
+      <div class="stat"><span>Anomalies flagged</span><strong id="statAlerts">—</strong></div>
+      <div class="stat"><span>Data updated</span><strong id="statUpdated">—</strong></div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card agent-card">
+      <header>
+        <h3><span class="pulse"></span> Agent console</h3>
+        <span class="tag">rules + scoring model · runs locally</span>
+      </header>
+      <div id="chatLog" class="chat-log" aria-live="polite"></div>
+      <div class="chips">
+        <button type="button" data-ask="Give me today's brief">Today's brief</button>
+        <button type="button" data-ask="What are the biggest movers?">Biggest movers</button>
+        <button type="button" data-ask="Which tokens look riskiest?">Riskiest tokens</button>
+        <button type="button" data-ask="Find liquid opportunities">Liquid opportunities</button>
+        <button type="button" data-ask="Explain your scoring">How scoring works</button>
+      </div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" autocomplete="off"
+          placeholder="Ask the agent… e.g. “alerts”, “top gainers”, “safest large caps”" aria-label="Ask the agent">
+        <button class="btn btn-primary" type="submit">Ask</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <header>
+        <h3>⚠ Anomaly alerts</h3>
+        <span class="tag" id="alertMeta">scanning…</span>
+      </header>
+      <ul id="alertList" class="alert-list"></ul>
+      <p class="fineprint">Flags: |24h move| ≥ 15%, volume/market-cap ≥ 35%, or a sharp 7-day sparkline reversal. Alerts are heuristics, not financial advice.</p>
+    </article>
+  </section>
+
+  <section class="card" id="market">
+    <header class="market-head">
+      <div>
+        <h3>Solana long-tail market</h3>
+        <p class="sub">Live from CoinGecko <code>/coins/markets</code> · category <code>solana-ecosystem</code></p>
+      </div>
+      <div class="controls">
+        <input id="searchInput" type="search" placeholder="Filter tokens…" aria-label="Filter tokens">
+        <select id="sortSelect" aria-label="Sort tokens">
+          <option value="score">Sort: Agent score</option>
+          <option value="mcap">Sort: Market cap</option>
+          <option value="change">Sort: 24h change</option>
+          <option value="volume">Sort: 24h volume</option>
+          <option value="risk">Sort: Risk (high→low)</option>
+        </select>
+      </div>
+    </header>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Token</th><th class="num">Price</th><th class="num">24h</th>
+          <th class="num">Market cap</th><th class="num">24h volume</th><th>7d trend</th>
+          <th class="num">Agent score</th><th>Signal</th>
+        </tr></thead>
+        <tbody id="tokenRows"><tr><td colspan="9" class="empty">Loading market data…</td></tr></tbody>
+      </table>
+    </div>
+    <p class="fineprint" id="marketNote"></p>
+  </section>
+
+  <section class="grid" id="wallet">
+    <article class="card">
+      <header>
+        <h3>◎ Solana wallet analyzer</h3>
+        <span class="tag">public RPC · read-only</span>
+      </header>
+      <p class="sub">Paste any Solana address. TailWatch reads its SOL balance (<code>getBalance</code>) and SPL token accounts (<code>getTokenAccountsByOwner</code>) from mainnet-beta — no wallet connection, no signing, ever.</p>
+      <form id="walletForm" class="wallet-form">
+        <input id="walletInput" type="text" spellcheck="false" autocomplete="off"
+          placeholder="Solana wallet address (base58, 32–44 chars)" aria-label="Solana wallet address">
+        <button class="btn btn-primary" type="submit" id="walletBtn">Analyze</button>
+      </form>
+      <div id="walletResult" class="wallet-result">
+        <p class="empty">No wallet analyzed yet. Try your own address — it is only sent to the public Solana RPC endpoint.</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <header>
+        <h3>⚙ Data &amp; API settings</h3>
+        <span class="tag">stored locally only</span>
+      </header>
+      <label class="field">
+        <span>CoinGecko Demo API key <small>(optional — raises rate limits)</small></span>
+        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="CG-… (kept in your browser's localStorage)">
+      </label>
+      <div class="row">
+        <button class="btn btn-ghost" id="saveKeyBtn" type="button">Save key</button>
+        <button class="btn btn-ghost" id="clearKeyBtn" type="button">Remove key</button>
+        <span id="keyStatus" class="fineprint"></span>
+      </div>
+      <ul class="endpoint-list">
+        <li><code>GET api.coingecko.com/api/v3/coins/markets</code> — prices, market cap, volume, 24h change, 7d sparkline</li>
+        <li><code>POST api.mainnet-beta.solana.com</code> — <code>getBalance</code>, <code>getTokenAccountsByOwner</code></li>
+      </ul>
+      <p class="fineprint">Responses are cached for 5 minutes to respect CoinGecko's free rate limits. If the API is unreachable or rate-limited, TailWatch falls back to clearly-labelled demo data so the agent never shows a blank screen.</p>
+    </article>
+  </section>
+
+  <section class="card how">
+    <h3>How the agent scores a token</h3>
+    <div class="how-grid">
+      <div><strong>Momentum (35%)</strong><p>24h price change, squashed through a tanh curve so one vertical candle can't dominate the score.</p></div>
+      <div><strong>Liquidity (35%)</strong><p>24h volume ÷ market cap. Deep turnover means you can actually exit a long-tail position.</p></div>
+      <div><strong>Size safety (20%)</strong><p>Log-scaled market cap — micro-caps are penalised for rug / abandonment risk.</p></div>
+      <div><strong>Stability (10%)</strong><p>Inverse of 7-day sparkline volatility. Smooth trends score higher than chaotic ones.</p></div>
+    </div>
+    <p class="fineprint">Built for the CoinGecko × Superteam “Long Tail” hackathon. AI tools were used to help write this code; the agent logic itself is a transparent, deterministic scoring model that runs entirely in your browser. Not financial advice.</p>
+  </section>
+</main>
+
+<footer>
+  <span>TailWatch Agent</span> · Market data by CoinGecko · Wallet data via Solana mainnet-beta RPC · <span id="year"></span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
