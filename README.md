@@ -12,7 +12,13 @@ Built for the CoinGecko × Superteam Earn **“Long Tail” — AI Agents** trac
 - **Wallet analyzer** — paste any Solana address to read its SOL balance and SPL token holdings (classic Token program + Token-2022) and get a 0–100 health score (gas reserve, diversification, stablecoin buffer, unrecognised-mint exposure). Read-only: no wallet connection, no signing, ever.
 - **Graceful degradation** — responses are cached locally for 5 minutes; if CoinGecko rate-limits or is unreachable, the app serves the last cache, or clearly-labelled demo data, instead of a blank screen.
 
-## CoinGecko API usage
+## Screenshots
+
+![The problem TailWatch solves](screenshots/1-problem.png)
+![Solana-ecosystem tokens scored by the agent](screenshots/2-token-scores.png)
+![How CoinGecko data feeds the agent](screenshots/3-architecture.png)
+
+## How Coingecko API is used
 
 | Endpoint | Used for |
 |---|---|
@@ -21,7 +27,9 @@ Built for the CoinGecko × Superteam Earn **“Long Tail” — AI Agents** trac
 - Works unauthenticated within CoinGecko's public rate limits.
 - Users may optionally paste their own free CoinGecko **Demo API key** in the settings panel; it is sent as the `x-cg-demo-api-key` header and stored **only** in their browser's `localStorage`. No key is bundled in this repo.
 
-## Solana usage
+All scores, signals and alerts shown by TailWatch are computed by TailWatch's own transparent model from CoinGecko data; they are not CoinGecko fields. Market data is attributed to CoinGecko wherever it is shown in the UI.
+
+## How Solana is used
 
 Public mainnet-beta JSON-RPC at `https://api.mainnet-beta.solana.com`:
 
